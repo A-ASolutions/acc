@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ACC Trainer – Mobile Prototype</title>
+<style>
+  :root{
+    --bg:#0b0c10;--card:#101425;--ink:#eaf2fb;--sub:#9fb0c6;--accent:#5cc8ff;--ok:#9ae6b4;--warn:#ffd166;--err:#ff6b6b;--muted:#141a26;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:linear-gradient(180deg,#0b0c10 0%,#0d1220 100%);
+    color:var(--ink); font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Ubuntu,Arial;
+  }
+  .wrap{max-width:920px; margin:0 auto; padding:clamp(12px,2.5vw,24px)}
+  .app{background:var(--card); border:1px solid #1d2234; border-radius:18px; padding:clamp(14px,2.2vw,18px); box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  header{display:flex; gap:12px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap}
+  h1{margin:.2rem 0; font-weight:800; line-height:1.2; font-size: clamp(1.1rem, 3.4vw, 1.4rem)}
+  .topline{color:var(--sub); font-size:clamp(.9rem,2.8vw,1rem); line-height:1.35; word-wrap:break-word; overflow-wrap:anywhere}
+  .pill{background:#142039; padding:4px 10px; border-radius:999px; color:#b7c6da; font-size:.8rem; border:1px solid #243056}
+  .row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  button{appearance:none; border:1px solid #2a3248; background:#141a2a; color:var(--ink); padding:12px 14px; border-radius:12px; cursor:pointer; font-weight:700}
+  button:active{transform:translateY(1px)}
+  .cta{background:var(--accent); color:#041f33; border-color:transparent}
+  .grid{display:grid; gap:14px; grid-template-columns:1fr}
+  @media(min-width:1024px){ .grid{ grid-template-columns:1.1fr .9fr } }
+  .card{background:#0e1426; border:1px solid #1b2340; border-radius:16px; padding:12px}
+  .card h2{margin:.2rem 0 .5rem; font-size: clamp(1rem, 3.2vw, 1.15rem)}
+  .sub{color:var(--sub); font-size:clamp(.92rem,2.8vw,1rem)}
+  .kbd{font-family:ui-monospace,Menlo,Consolas,monospace; background:#0d1526; border:1px solid #233253; padding:1px 6px; border-radius:6px}
+  .badge{background:#0f1a2e; border:1px dashed #2c3e63; padding:6px 10px; border-radius:10px; color:#b7c6da; font-size:.9rem}
+  .meter{height:10px; background:#121828; border:1px solid #1f2940; border-radius:999px; overflow:hidden}
+  .meter>span{display:block; height:100%; background:linear-gradient(90deg,#5cc8ff,#9ae6b4); width:0%}
+  .big{font-weight:800; letter-spacing:.3px; font-size: clamp(1.2rem, 9vw, 2.2rem)}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+  canvas{background:#0b0f1c; border:1px solid #1b2438; border-radius:12px; width:100%; height:220px}
+  @media(max-width:480px){ canvas{height:180px} }
+  input[type="number"],input[type="text"],textarea,select{
+    width:100%; background:#0f1424; color:var(--ink); border:1px solid #24304a; border-radius:10px; padding:10px 12px; min-height:44px
+  }
+  textarea{resize:vertical}
+  .note{background:#0f192c; border-left:3px solid #5cc8ff; padding:10px 12px; border-radius:8px}
+  .tag{padding:3px 8px; border:1px solid #2a3248; border-radius:999px; color:#b3c0d4; font-size:.8rem}
+  .foot{margin-top:10px; color:#93a0b4; font-size:.9rem}
+  .controls{display:flex; gap:8px; flex-wrap:wrap}
+  .controls button{flex:1 1 110px}
+  .statusBlock{display:flex; gap:8px; flex-wrap:wrap}
+  .hidden{display:none !important}
+  .credit{text-align:center; color:#a9b6c8; font-size:.9rem; margin-top:12px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="app" role="application" aria-label="ACC Trainer Prototype">
+      <header>
+        <div>
+          <h1>ACC Trainer <span class="pill">Prototype</span></h1>
+          <div class="topline">A quick daily session to retrain the brain’s “alarm tag” on intrusive thoughts. Mobile-first, privacy-friendly, optional heart-rate (rPPG).</div>
+        </div>
+        <div class="row">
+          <button id="btnStart" class="cta">Start 10-min Session</button>
+          <button id="btnReset">Reset</button>
+        </div>
+      </header>
+
+      <div class="grid" style="margin-top:12px">
+        <!-- Left column -->
+        <section class="card" id="sectionModules">
+          <h2>Session Flow</h2>
+          <ol class="sub" style="margin:.2rem 0 .4rem">
+            <li><b>Baseline</b> – breath pacer & optional rPPG.</li>
+            <li><b>Micro-Error</b> – notice pattern breaks (<span class="kbd">Tap</span> or <span class="kbd">Space</span>).</li>
+            <li><b>Conflict→Harmony</b> – arrow flanker paced by a metronome (<span class="kbd">◀︎</span>/<span class="kbd">▶︎</span>).</li>
+            <li><b>Interoceptive Sync</b> – label→release on end-exhale.</li>
+            <li><b>Compassion Reframe</b> – pair “hot thought” with a kind counter-tag.</li>
+          </ol>
+          <hr style="border-color:#1f2436; opacity:.5; margin:10px 0" />
+
+          <!-- Baseline -->
+          <div id="modBaseline" class="card" style="background:#0c1220">
+            <h2>1) Baseline (45s)</h2>
+            <div class="row statusBlock">
+              <span class="tag">Breath pacer 4–6</span>
+              <span class="tag">rPPG: <span id="rppgStatus">Off</span></span>
+              <span class="tag">HR: <span id="hrValue">—</span> bpm</span>
+              <span class="tag">Signal: <span id="sigQuality">—</span></span>
+            </div>
+            <div class="note" style="margin-top:6px">
+              Follow the ring (inhale expand, exhale shrink). Optional heart-rate: cover your phone’s rear camera & flash gently with your fingertip and tap <b>Enable rPPG</b>.
+            </div>
+            <div class="row" style="margin-top:8px; flex-wrap:wrap">
+              <div class="controls" style="flex:1 1 240px">
+                <button id="togglePacer">Start Pacer</button>
+                <button id="enableRPPG">Enable rPPG</button>
+                <button id="disableRPPG" class="hidden">Disable rPPG</button>
+              </div>
+              <div class="row" style="gap:6px">
+                <label class="sub">Inhale <input type="number" id="inhale" value="4" min="2" max="8" style="width:80px"></label>
+                <label class="sub">Exhale <input type="number" id="exhale" value="6" min="3" max="12" style="width:80px"></label>
+              </div>
+            </div>
+            <div style="height:8px"></div>
+            <canvas id="breathCanvas" width="820" height="200" aria-label="Breathing pacer"></canvas>
+            <div id="rppgView" class="hidden" style="margin-top:8px">
+              <canvas id="rppgCanvas" width="320" height="80" aria-label="rPPG waveform"></canvas>
+              <div class="foot">If the signal is poor, adjust finger pressure or lighting. Data stays on-device.</div>
+            </div>
+          </div>
+
+          <!-- Micro-Error -->
+          <div id="modMicroError" class="card hidden" style="background:#0c1220">
+            <h2>2) Micro-Error Game (3m)</h2>
+            <div class="sub">A dot follows a square path. Sometimes it breaks the pattern. Tap the big button or press <span class="kbd">Space</span> <b>when</b> you notice a break. We reward noticing, not perfection.</div>
+            <div style="height:8px"></div>
+            <canvas id="errorCanvas" width="820" height="220" aria-label="Micro-error"></canvas>
+            <div class="controls" style="margin-top:8px">
+              <button id="startError">Start Block</button>
+              <button id="tapBreak" class="cta">Tap: Break!</button>
+            </div>
+            <div class="row statusBlock" style="margin-top:6px">
+              <span class="badge">Breaks/min: <span id="breakRate">—</span></span>
+              <span class="badge">Catches: <span id="catches">0</span></span>
+              <span class="badge">False alarms: <span id="falseAlarms">0</span></span>
+            </div>
+          </div>
+
+          <!-- Flanker -->
+          <div id="modFlanker" class="card hidden" style="background:#0c1220">
+            <h2>3) Conflict → Harmony (3m)</h2>
+            <div class="sub">Respond to the <b>middle arrow</b>. Use on-screen arrows or your keyboard.</div>
+            <div class="big mono center" style="height:120px; margin-top:6px">
+              <div id="flankerStim" aria-live="polite" aria-label="Flanker stimulus">—</div>
+            </div>
+            <div class="controls">
+              <button id="startFlanker">Start Block</button>
+              <button id="btnLeft">◀︎ Left</button>
+              <button id="btnRight">Right ▶︎</button>
+            </div>
+            <div class="row statusBlock" style="margin-top:6px">
+              <span class="badge">Metronome: <span id="bpm">60</span> BPM</span>
+              <input type="range" id="bpmRange" min="40" max="100" value="60" style="flex:1 1 150px"/>
+              <span class="badge">Errors: <span id="flErrors">0</span></span>
+              <span class="badge">Median RT: <span id="flRT">—</span> ms</span>
+            </div>
+          </div>
+
+          <!-- Intero Sync -->
+          <div id="modIntero" class="card hidden" style="background:#0c1220">
+            <h2>4) Interoceptive Sync (1m 30s)</h2>
+            <div class="sub">At the <b>end of exhale</b> the cue flashes. <b>Label</b> what’s present (thought/feeling/urge) then <b>Release</b>.</div>
+            <div class="center" style="height:64px; margin-top:6px"><div id="interoCue" class="big">—</div></div>
+            <div class="controls">
+              <button id="startIntero">Start</button>
+              <button id="btnLabel">Label</button>
+              <button id="btnRelease">Release</button>
+            </div>
+            <div class="row statusBlock" style="margin-top:6px">
+              <span class="badge">Exhale-end accuracy: <span id="exoAcc">—</span>%</span>
+              <span class="badge">Labels: <span id="labelsCount">0</span></span>
+            </div>
+          </div>
+
+          <!-- Compassion -->
+          <div id="modCompassion" class="card hidden" style="background:#0c1220">
+            <h2>5) Compassionate Reframe (~1m)</h2>
+            <div class="sub">Enter a “hot” self-statement (or pick one). We’ll pair it with a kind counter-tag.</div>
+            <div class="row" style="margin-top:6px; flex-wrap:wrap">
+              <select id="hotSelect" style="max-width:320px">
+                <option value="">Choose a common self-statement…</option>
+                <option>I always mess things up.</option>
+                <option>I’m behind everyone else.</option>
+                <option>I can’t handle uncertainty.</option>
+                <option>I must get this perfect.</option>
+              </select>
+              <button id="useHot">Use</button>
+            </div>
+            <textarea id="hotText" placeholder="Type your own hot thought…"></textarea>
+            <div class="controls" style="margin-top:6px">
+              <button id="reframe" class="cta">Generate Kind Reframe</button>
+            </div>
+            <div id="reframeOut" class="note hidden" style="margin-top:6px"></div>
+          </div>
+
+          <!-- Summary -->
+          <div id="modSummary" class="card hidden" style="background:#0c1220">
+            <h2>Summary & Alarm Index</h2>
+            <div class="meter" aria-label="Alarm Index meter"><span id="alarmBar"></span></div>
+            <div class="row statusBlock" style="margin-top:6px">
+              <span class="badge">Alarm Index: <span id="alarmScore">—</span></span>
+              <span class="badge">Curiosity Bias: <span id="curiosityBias">—</span></span>
+              <span class="badge">Stability Score: <span id="stabilityScore">—</span></span>
+            </div>
+            <div class="foot">Carry-over cue: <i>“Curious, not critical.”</i></div>
+          </div>
+
+          <div class="credit">Designed &amp; Created by <b>Meaningful Path Therapy</b> (Abdullah Al-Shoaibi)</div>
+        </section>
+
+        <!-- Right column -->
+        <aside class="card">
+          <h2>Status</h2>
+          <div class="row statusBlock">
+            <span class="tag">Session time: <span id="timeLeft">10:00</span></span>
+            <span class="tag">Stage: <span id="stage">Baseline</span></span>
+          </div>
+          <div class="note" style="margin-top:8px">
+            <b>Alarm Index</b> blends post-error slowing, error rate, recovery speed, RT variability, and breath/rPPG timing. Lower is better. Nothing leaves your device.
+          </div>
+          <div style="margin-top:10px">
+            <h3 style="margin:.4rem 0">Quick Controls</h3>
+            <ul class="sub">
+              <li>Tap the big buttons under each module</li>
+              <li>Or use keys: <span class="kbd">Space</span>, <span class="kbd">◀︎</span>/<span class="kbd">▶︎</span>, <span class="kbd">L</span>/<span class="kbd">R</span></li>
+            </ul>
+          </div>
+          <div style="margin-top:10px">
+            <h3 style="margin:.4rem 0">Safety & Notes</h3>
+            <div class="sub">If uncomfortable, pause and breathe. This is skills training, not medical advice.</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ========= Utilities ========= */
+const $ = id=>document.getElementById(id);
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+const median = arr => { if(!arr.length) return NaN; const s=[...arr].sort((a,b)=>a-b); const m=Math.floor(s.length/2); return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
+const now=()=>performance.now();
+
+/* ========= Session state (10 minutes) ========= */
+const ui={
+  btnStart:$('btnStart'), btnReset:$('btnReset'),
+  timeLeft:$('timeLeft'), stage:$('stage'),
+  // baseline
+  modBaseline:$('modBaseline'), inhale:$('inhale'), exhale:$('exhale'), togglePacer:$('togglePacer'),
+  rppgStatus:$('rppgStatus'), enableRPPG:$('enableRPPG'), disableRPPG:$('disableRPPG'),
+  hrValue:$('hrValue'), sigQuality:$('sigQuality'), rppgView:$('rppgView'), rppgCanvas:$('rppgCanvas'),
+  breathCanvas:$('breathCanvas'),
+  // micro-error
+  modMicroError:$('modMicroError'), errorCanvas:$('errorCanvas'), startError:$('startError'),
+  tapBreak:$('tapBreak'), breakRate:$('breakRate'), catches:$('catches'), falseAlarms:$('falseAlarms'),
+  // flanker
+  modFlanker:$('modFlanker'), startFlanker:$('startFlanker'), flankerStim:$('flankerStim'),
+  bpm:$('bpm'), bpmRange:$('bpmRange'), flErrors:$('flErrors'), flRT:$('flRT'),
+  btnLeft:$('btnLeft'), btnRight:$('btnRight'),
+  // intero
+  modIntero:$('modIntero'), startIntero:$('startIntero'), interoCue:$('interoCue'), exoAcc:$('exoAcc'), labelsCount:$('labelsCount'),
+  btnLabel:$('btnLabel'), btnRelease:$('btnRelease'),
+  // compassion
+  modCompassion:$('modCompassion'), hotSelect:$('hotSelect'), useHot:$('useHot'), hotText:$('hotText'),
+  reframe:$('reframe'), reframeOut:$('reframeOut'),
+  // summary
+  modSummary:$('modSummary'), alarmBar:$('alarmBar'), alarmScore:$('alarmScore'), curiosityBias:$('curiosityBias'), stabilityScore:$('stabilityScore'),
+};
+const state = {
+  stage:0,
+  // ~10 minutes total
+  sessionMs: 10*60*1000,
+  timerId:null, endAt:0,
+  inhale:4, exhale:6,
+  // metrics
+  errorBreaks:0, errorCatches:0, errorFalse:0, errorCatchLatency:[],
+  flErrors:0, flRTs:[], flPrevError:false, flRTAfterError:[],
+  interoCues:0, interoLabels:0, interoReleases:0, interoOnTime:0,
+  curiosityChoices:{curious:0, threat:0},
+  stability:{rtSeries:[]},
+  // rPPG
+  rppg:{enabled:false, stream:null, track:null, torch:false, buf:[], times:[], lastPeak:0, bpm:null, quality:0}
+};
+
+/* ========= Timer orchestration ========= */
+function startSession(){
+  if(state.timerId) return;
+  state.stage=0; ui.stage.textContent='Baseline';
+  state.endAt=now()+state.sessionMs;
+  ui.btnStart.disabled=true;
+  stepTo(0);
+  tickTimer();
+  state.timerId=setInterval(tickTimer,250);
+}
+function resetSession(){
+  if(state.timerId){clearInterval(state.timerId); state.timerId=null;}
+  Object.assign(state,{
+    stage:0, sessionMs:10*60*1000, endAt:0,
+    inhale:+ui.inhale.value||4, exhale:+ui.exhale.value||6,
+    errorBreaks:0, errorCatches:0, errorFalse:0, errorCatchLatency:[],
+    flErrors:0, flRTs:[], flPrevError:false, flRTAfterError:[],
+    interoCues:0, interoLabels:0, interoReleases:0, interoOnTime:0,
+    curiosityChoices:{curious:0,threat:0}, stability:{rtSeries:[]},
+    rppg:{enabled:false, stream:null, track:null, torch:false, buf:[], times:[], lastPeak:0, bpm:null, quality:0}
+  });
+  ui.timeLeft.textContent='10:00';
+  ui.stage.textContent='Baseline';
+  showOnly(0);
+  stopPacer();
+  stopRPPG();
+  ui.btnStart.disabled=false;
+}
+function msToMMSS(ms){
+  const t=Math.max(0,Math.round(ms/1000));
+  const m=String(Math.floor(t/60)).padStart(2,'0'); const s=String(t%60).padStart(2,'0');
+  return `${m}:${s}`;
+}
+function tickTimer(){
+  const left=state.endAt-now();
+  ui.timeLeft.textContent=msToMMSS(left);
+  if(left<=0){ endSession(); return; }
+  // stage boundaries (~10m): 0-0.75m, 0.75-3.75m, 3.75-6.75m, 6.75-8.25m, 8.25-9.75m, 9.75-10m
+  const elapsed = state.sessionMs-left;
+  const mins = elapsed/60000;
+  const nextStage = mins<0.75?0 : mins<3.75?1 : mins<6.75?2 : mins<8.25?3 : mins<9.75?4 : 5;
+  if(nextStage!==state.stage) stepTo(nextStage);
+}
+function stepTo(n){
+  state.stage=n;
+  showOnly(n);
+  const labels=['Baseline','Micro-Error','Conflict→Harmony','Interoceptive Sync','Compassion','Summary'];
+  ui.stage.textContent = labels[n] || '—';
+  if(n===0){ startPacer(); }
+  if(n===1){ startMicroErrorAuto(); }
+  if(n===2){ startFlankerAuto(); }
+  if(n===3){ startInteroAuto(); }
+  if(n===4){ /* user-driven */ }
+  if(n===5){ computeSummary(); stopRPPG(); }
+}
+function endSession(){
+  if(state.timerId){clearInterval(state.timerId); state.timerId=null;}
+  stepTo(5);
+}
+function showOnly(idx){
+  ui.modBaseline.classList.toggle('hidden', idx!==0);
+  ui.modMicroError.classList.toggle('hidden', idx!==1);
+  ui.modFlanker.classList.toggle('hidden', idx!==2);
+  ui.modIntero.classList.toggle('hidden', idx!==3);
+  ui.modCompassion.classList.toggle('hidden', idx!==4);
+  ui.modSummary.classList.toggle('hidden', idx!==5);
+}
+
+/* ========= Breathing pacer ========= */
+let pacer={running:false,t0:0};
+const bctx=$('breathCanvas').getContext('2d');
+function drawPacer(){
+  if(!pacer.running) return;
+  const w=bctx.canvas.width,h=bctx.canvas.height;
+  const inh=state.inhale,exh=state.exhale,cycle=inh+exh;
+  const t=((now()-pacer.t0)/1000)%cycle;
+  const phase=t<inh ? (t/inh) : (1-((t-inh)/exh));
+  bctx.clearRect(0,0,w,h);
+  // ring
+  const cx=w/2, cy=h/2, maxR=Math.min(w,h)/4;
+  const r=18 + maxR*phase;
+  bctx.beginPath(); bctx.arc(cx,cy,r,0,2*Math.PI);
+  bctx.strokeStyle='#5cc8ff'; bctx.lineWidth=6; bctx.stroke();
+  bctx.fillStyle='#a8b4c6'; bctx.textAlign='center'; bctx.font='700 18px system-ui';
+  bctx.fillText(t<inh?'Inhale':'Exhale',cx,cy-r-14);
+  requestAnimationFrame(drawPacer);
+}
+function startPacer(){ if(pacer.running) return; state.inhale=+ui.inhale.value||4; state.exhale=+ui.exhale.value||6; pacer={running:true,t0:now()}; drawPacer(); }
+function stopPacer(){ pacer.running=false; }
+ui.togglePacer.onclick=()=>{ if(pacer.running){ stopPacer(); ui.togglePacer.textContent='Start Pacer'; } else { startPacer(); ui.togglePacer.textContent='Stop Pacer'; } };
+ui.inhale.onchange=()=>state.inhale=+ui.inhale.value||4;
+ui.exhale.onchange=()=>state.exhale=+ui.exhale.value||6;
+
+/* ========= rPPG (optional, on-device) ========= */
+const rctx = ui.rppgCanvas.getContext('2d');
+let videoEl=null, drawId=null;
+async function enableRPPG(){
+  try{
+    // try rear camera
+    const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ideal:'environment'}, width:{ideal:320}, height:{ideal:240}, frameRate:{ideal:60}}, audio:false});
+    state.rppg.stream=stream;
+    state.rppg.track=stream.getVideoTracks()[0];
+    state.rppg.enabled=true;
+    ui.rppgStatus.textContent='On';
+    ui.enableRPPG.classList.add('hidden');
+    ui.disableRPPG.classList.remove('hidden');
+    ui.rppgView.classList.remove('hidden');
+
+    // create hidden video
+    videoEl=document.createElement('video');
+    videoEl.playsInline=true; videoEl.srcObject=stream; await videoEl.play();
+
+    // process frames
+    state.rppg.buf.length=0; state.rppg.times.length=0; state.rppg.bpm=null; state.rppg.quality=0;
+    drawRPPG();
+  }catch(e){
+    ui.rppgStatus.textContent='Denied/Unavailable';
+  }
+}
+function stopRPPG(){
+  if(drawId){ cancelAnimationFrame(drawId); drawId=null; }
+  if(state.rppg.track){ state.rppg.track.stop(); }
+  if(state.rppg.stream){ state.rppg.stream.getTracks().forEach(t=>t.stop()); }
+  state.rppg={enabled:false,stream:null,track:null,torch:false,buf:[],times:[],lastPeak:0,bpm:null,quality:0};
+  ui.rppgStatus.textContent='Off';
+  ui.hrValue.textContent='—';
+  ui.sigQuality.textContent='—';
+  ui.enableRPPG.classList.remove('hidden');
+  ui.disableRPPG.classList.add('hidden');
+  ui.rppgView.classList.add('hidden');
+}
+function drawRPPG(){
+  if(!videoEl) return;
+  const w=ui.rppgCanvas.width, h=ui.rppgCanvas.height;
+  rctx.fillStyle='#0b0f1c'; rctx.fillRect(0,0,w,h);
+  // sample a central ROI
+  const vw=videoEl.videoWidth||320, vh=videoEl.videoHeight||240;
+  if(vw===0||vh===0){ drawId=requestAnimationFrame(drawRPPG); return; }
+  const rw=Math.floor(vw*0.4), rh=Math.floor(vh*0.4), rx=Math.floor((vw-rw)/2), ry=Math.floor((vh-rh)/2);
+  // draw small preview bar
+  // rPPG: get average green value
+  const tmpCanvas=document.createElement('canvas'); tmpCanvas.width=rw; tmpCanvas.height=rh;
+  const tctx=tmpCanvas.getContext('2d',{willReadFrequently:true});
+  tctx.drawImage(videoEl, rx, ry, rw, rh, 0,0,rw,rh);
+  const data=tctx.getImageData(0,0,rw,rh).data;
+  let gsum=0;
+  for(let i=0;i<data.length;i+=4){ gsum+=data[i+1]; }
+  const gavg=gsum/(data.length/4);
+  const t=performance.now();
+  state.rppg.buf.push(gavg); state.rppg.times.push(t);
+  // keep ~8s buffer
+  while(state.rppg.times.length>0 && (t - state.rppg.times[0])>8000){ state.rppg.times.shift(); state.rppg.buf.shift(); }
+
+  // detrend + band-pass-ish (simple high-pass then moving-average low-pass)
+  const y=detrend(state.rppg.buf);
+  const yhp=highpass(y, 0.9); // remove slow drift
+  const ybp=smooth(yhp, 5);   // low-pass
+  // peak detection
+  const peaks = detectPeaks(ybp, 0.6); // threshold in z-units
+  let bpm='—', quality='—';
+  if(peaks.length>=2){
+    // compute IBI in seconds using times of matched indices
+    const peakTimes = peaks.map(pi=> state.rppg.times[state.rppg.times.length - ybp.length + pi]);
+    const ibis=[];
+    for(let i=1;i<peakTimes.length;i++){ ibis.push((peakTimes[i]-peakTimes[i-1])/1000); }
+    const medIBI = median(ibis);
+    if(medIBI && isFinite(medIBI)){
+      const val = Math.round(60/medIBI);
+      if(val>35 && val<180){ state.rppg.bpm=val; bpm=val; }
+    }
+    // crude quality: std of z-signal and regularity of IBIs
+    const z= zscore(ybp);
+    const std = Math.sqrt(variance(z));
+    const ibiVar = variance(ibis);
+    const q = clamp(100 - (ibiVar*100) - Math.abs(std-1)*15, 0, 100);
+    state.rppg.quality=q; quality = `${Math.round(q)}%`;
+  }
+  ui.hrValue.textContent = state.rppg.bpm? state.rppg.bpm : '—';
+  ui.sigQuality.textContent = quality;
+
+  // draw waveform
+  rctx.strokeStyle='#5cc8ff'; rctx.lineWidth=2; rctx.beginPath();
+  const N=ybp.length; for(let i=0;i<N;i++){ const x=i*(w/(N||1)); const yv= ybp[i]; const ypix = h*0.5 - (yv*18); if(i===0) rctx.moveTo(x,ypix); else rctx.lineTo(x,ypix); }
+  rctx.stroke();
+
+  drawId=requestAnimationFrame(drawRPPG);
+}
+function detrend(arr){
+  const n=arr.length; if(n<2) return arr.slice();
+  const x0=arr[0], xN=arr[n-1]; const slope=(xN-x0)/(n-1);
+  const out=new Array(n); for(let i=0;i<n;i++){ out[i]=arr[i] - (x0 + slope*i); } return out;
+}
+function highpass(arr, alpha=0.9){ const out=[]; let prev=arr[0]||0, prevY=0; for(let i=0;i<arr.length;i++){ const y=alpha*(prevY + arr[i]-prev); out.push(y); prev=arr[i]; prevY=y; } return out; }
+function smooth(arr, w=5){ const out=[]; for(let i=0;i<arr.length;i++){ let s=0,c=0; for(let k=-w;k<=w;k++){ const j=i+k; if(j>=0 && j<arr.length){ s+=arr[j]; c++; } } out.push(s/(c||1)); } return out; }
+function zscore(arr){ const m=arr.reduce((a,b)=>a+b,0)/(arr.length||1); const v=variance(arr); const sd=Math.sqrt(v||1e-6); return arr.map(v=> (v-m)/sd); }
+function detectPeaks(arr, zthr=0.6){
+  const z=zscore(arr); const peaks=[];
+  for(let i=1;i<z.length-1;i++){
+    if(z[i]>zthr && z[i]>z[i-1] && z[i]>z[i+1]) peaks.push(i);
+  }
+  return peaks;
+}
+function variance(arr){ if(!arr.length) return NaN; const m=arr.reduce((a,b)=>a+b,0)/arr.length; return arr.reduce((a,b)=>a+(b-m)*(b-m),0)/arr.length; }
+
+ui.enableRPPG.onclick=enableRPPG;
+ui.disableRPPG.onclick=stopRPPG;
+
+/* ========= Micro-Error Game ========= */
+let errGame=null;
+function startMicroErrorAuto(){ startErrorGame(3*60); }
+ui.startError.onclick=()=>startErrorGame(60);
+ui.tapBreak.onclick=()=>handleBreakTap();
+
+function startErrorGame(seconds){
+  errGame={ running:true, t0:now(), duration:seconds*1000, lastMove:now(), stepMs:600, breakEvery: Math.floor(5+Math.random()*6), stepCount:0, isBreak:false, lastBreakAt:0, pathIndex:0 };
+  state.errorBreaks=0; state.errorCatches=0; state.errorFalse=0; state.errorCatchLatency=[];
+  $('catches').textContent='0'; $('falseAlarms').textContent='0'; $('breakRate').textContent='—';
+  animateError();
+}
+function animateError(){
+  if(!errGame?.running) return;
+  const ctx = ui.errorCanvas.getContext('2d'), w=ui.errorCanvas.width, h=ui.errorCanvas.height;
+  const elapsed = now()-errGame.t0;
+  if(elapsed>=errGame.duration){ errGame.running=false; return; }
+  if(now()-errGame.lastMove>=errGame.stepMs){
+    errGame.lastMove=now(); errGame.stepCount++;
+    const doBreak = (errGame.stepCount % errGame.breakEvery === 0);
+    if(doBreak){
+      const prev=errGame.pathIndex; let next=Math.floor(Math.random()*4);
+      while(next===prev || next===(prev+1)%4){ next=Math.floor(Math.random()*4); }
+      errGame.pathIndex=next; errGame.isBreak=true; errGame.lastBreakAt=now(); state.errorBreaks++;
+      errGame.breakEvery = Math.floor(5+Math.random()*7);
+    }else{
+      errGame.pathIndex=(errGame.pathIndex+1)%4; errGame.isBreak=false;
+    }
+    ui.breakRate.textContent = ((state.errorBreaks)/(elapsed/60000+0.0001)).toFixed(1);
+  }
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle='#1c2742'; ctx.lineWidth=2;
+  const pad=Math.min(70, Math.floor(w*0.12)); ctx.strokeRect(pad,pad,w-2*pad,h-2*pad);
+  const corners=[[pad,pad],[w-pad,pad],[w-pad,h-pad],[pad,h-pad]];
+  for(const [x,y] of corners){ ctx.beginPath(); ctx.arc(x,y,7,0,2*Math.PI); ctx.fillStyle='#203056'; ctx.fill(); }
+  const [cx,cy]=corners[errGame.pathIndex];
+  ctx.beginPath(); ctx.arc(cx,cy,14,0,2*Math.PI); ctx.fillStyle=errGame.isBreak?'#9ae6b4':'#5cc8ff'; ctx.fill();
+  requestAnimationFrame(animateError);
+}
+function handleBreakTap(){
+  if(errGame?.isBreak){
+    state.errorCatches++; ui.catches.textContent=state.errorCatches;
+    const lat=now()-errGame.lastBreakAt; state.errorCatchLatency.push(lat);
+    toast('+ Nice catch','success'); errGame.isBreak=false;
+  }else{
+    state.errorFalse++; ui.falseAlarms.textContent=state.errorFalse; toast('No break – stay curious','warn');
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(state.stage!==1) return;
+  if(e.code==='Space'){ e.preventDefault(); handleBreakTap(); }
+});
+
+/* ========= Flanker ========= */
+let audioCtx=null, metronome=null, flanker=null;
+function ensureAudio(){ if(!audioCtx){ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); } }
+function playClick(){
+  ensureAudio(); const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.frequency.value=880; g.gain.value=0.0001; o.connect(g); g.connect(audioCtx.destination);
+  o.start(); g.gain.exponentialRampToValueAtTime(0.12,audioCtx.currentTime+0.001);
+  g.gain.exponentialRampToValueAtTime(0.00001,audioCtx.currentTime+0.08); o.stop(audioCtx.currentTime+0.09);
+}
+function scheduleMetronome(bpm){ if(metronome) clearInterval(metronome); const interval=60000/bpm; metronome=setInterval(()=>playClick(), interval); }
+ui.bpmRange.oninput=()=>{ ui.bpm.textContent=ui.bpmRange.value; if(flanker?.running) scheduleMetronome(+ui.bpmRange.value); };
+function startFlankerAuto(){ startFlankerBlock(3*60*1000); }
+ui.startFlanker.onclick=()=>startFlankerBlock(60*1000);
+ui.btnLeft.onclick=()=>handleFlanker('L');
+ui.btnRight.onclick=()=>handleFlanker('R');
+function startFlankerBlock(duration){
+  ensureAudio(); scheduleMetronome(+ui.bpmRange.value);
+  state.flErrors=0; state.flRTs=[]; state.flPrevError=false; state.flRTAfterError=[];
+  ui.flErrors.textContent='0'; ui.flRT.textContent='—';
+  flanker={running:true,t0:now(),duration,nextTrialAt:now(),iti:600,lastStim:null,awaiting:true};
+  nextTrial();
+}
+function nextTrial(){
+  if(!flanker?.running) return;
+  const elapsed=now()-flanker.t0; if(elapsed>=flanker.duration){ flanker.running=false; ui.flankerStim.textContent='✓ Block complete'; if(metronome){clearInterval(metronome);} return; }
+  const incongruent = Math.random()<0.5;
+  const dir = Math.random()<0.5 ? 'L':'R';
+  const flank = incongruent ? (dir==='L'?'>>>>>' : '<<<<<') : (dir==='L'?'<<<<<':'>>>>>');
+  const mid = dir==='L' ? '←' : '→';
+  const stim = flank.slice(0,2)+mid+flank.slice(3);
+  ui.flankerStim.textContent=stim;
+  flanker.lastStim={dir,incongruent,t:now()}; flanker.awaiting=true;
+  setTimeout(()=>{ if(flanker?.awaiting){ recordFlanker(null); }}, 1400);
+}
+document.addEventListener('keydown',e=>{
+  if(state.stage!==2 || !flanker?.running) return;
+  if(e.key==='ArrowLeft' || e.key==='ArrowRight'){ e.preventDefault(); handleFlanker(e.key==='ArrowLeft'?'L':'R'); }
+});
+function handleFlanker(choice){ if(!flanker?.running) return; recordFlanker(choice); }
+function recordFlanker(choice){
+  if(!flanker?.awaiting) return; flanker.awaiting=false;
+  const st=flanker.lastStim; const rt=now()-st.t; const correct = choice===st.dir;
+  if(choice===null){ state.flErrors++; } else if(!correct){ state.flErrors++; }
+  ui.flErrors.textContent = state.flErrors;
+  if(choice!==null) state.flRTs.push(rt);
+  if(state.flPrevError && choice!==null) state.flRTAfterError.push(rt);
+  state.flPrevError = (!correct || choice===null);
+  ui.flRT.textContent = isNaN(median(state.flRTs))? '—' : Math.round(median(state.flRTs));
+  state.stability.rtSeries.push(rt);
+  if(!correct || choice===null){ toast('Pause. Re-engage on the next beat.','warn'); }
+  setTimeout(nextTrial, flanker.iti);
+}
+
+/* ========= Interoceptive Sync ========= */
+let intero=null;
+function startInteroAuto(){ startIntero(90*1000); }
+ui.startIntero.onclick=()=>startIntero(60*1000);
+ui.btnLabel.onclick=()=>interoLabel();
+ui.btnRelease.onclick=()=>interoRelease();
+
+function startIntero(duration){
+  intero={running:true, t0:now(), duration, exDur: state.exhale*1000, lastCue:0, cueWin:400, labels:0, releases:0, onTime:0};
+  ui.interoCue.textContent='…'; cueLoop();
+}
+function cueLoop(){
+  if(!intero?.running) return;
+  const elapsed=now()-intero.t0; if(elapsed>=intero.duration){ intero.running=false; ui.interoCue.textContent='✓ Done'; return; }
+  // if rPPG good, time to heart (diastole proxy ~ mid-beat); else exhale end
+  let nextIn;
+  if(state.rppg.enabled && state.rppg.bpm && state.rppg.quality>40){
+    const ibi = 60000/state.rppg.bpm; nextIn = ibi*0.5; // mid-beat as release cue
+  }else{
+    nextIn = intero.exDur - ((elapsed)%intero.exDur);
+  }
+  setTimeout(()=>{
+    if(!intero?.running) return;
+    intero.lastCue=now(); ui.interoCue.textContent='•';
+    setTimeout(()=>{ if(ui.interoCue.textContent==='•') ui.interoCue.textContent='…'; }, 180);
+    state.interoCues++;
+  }, nextIn);
+  setTimeout(cueLoop, nextIn+50);
+}
+function interoLabel(){
+  if(!intero?.running) return;
+  state.interoLabels++; intero.labels++; $('labelsCount').textContent=intero.labels;
+  if(Math.abs(now()-intero.lastCue)<=intero.cueWin){ intero.onTime++; state.interoOnTime++; }
+  updateExoAcc();
+}
+function interoRelease(){ if(!intero?.running) return; state.interoReleases++; }
+function updateExoAcc(){
+  const acc = intero.labels? Math.round(100*intero.onTime/intero.labels): '—';
+  ui.exoAcc.textContent = acc;
+}
+document.addEventListener('keydown',e=>{
+  if(state.stage!==3 || !intero?.running) return;
+  if(e.key.toLowerCase()==='l') interoLabel();
+  if(e.key.toLowerCase()==='r') interoRelease();
+});
+
+/* ========= Compassionate reframe ========= */
+ui.useHot.onclick=()=>{ const v=ui.hotSelect.value; if(v) ui.hotText.value=v; ui.hotText.focus(); };
+ui.reframe.onclick=()=>{
+  const t=ui.hotText.value.trim();
+  if(!t){ toast('Add a thought first.','error'); return; }
+  const options=[
+    ()=>`This is a thought, not a fact. I can choose a kinder step.`,
+    ()=>`Even if this feels tough, I’m learning at my pace.`,
+    ()=>`I can care without catastrophising. One doable action now.`,
+    ()=>`I’ll speak to myself as I would to a friend: gentle and specific.`,
+    ()=>`Progress isn’t a race. I’m allowed to iterate.`,
+  ];
+  const out = options[Math.floor(Math.random()*options.length)]();
+  ui.reframeOut.textContent=out; ui.reframeOut.classList.remove('hidden');
+  state.curiosityChoices.curious++;
+};
+
+/* ========= Summary ========= */
+function computeSummary(){
+  const medRT = median(state.flRTs);
+  const medPostErr = median(state.flRTAfterError);
+  let slowing = (isNaN(medPostErr)||isNaN(medRT)) ? 0.15 : clamp((medPostErr-medRT)/Math.max(1,medRT), -0.2, 0.6);
+  const flErrRate = state.flErrors / Math.max(1, state.flRTs.length+state.flErrors);
+  const errCatchHit = state.errorCatches / Math.max(1, state.errorBreaks);
+  const falseAlarmRate = state.errorFalse / Math.max(1, state.errorCatches+state.errorFalse);
+  const interoAcc = state.interoLabels ? (state.interoOnTime/state.interoLabels) : 0;
+  const v = variance(state.stability.rtSeries); const stability = isNaN(v)? 0.5 : 1/(1+v/80000);
+  const alarmRaw =
+    (0.35 * norm(flErrRate, 0, 0.3)) +
+    (0.25 * norm(clamp(0.25+slowing,0,0.6), 0.05, 0.4)) +
+    (0.15 * norm(1-errCatchHit, 0.2, 0.9)) +
+    (0.10 * norm(falseAlarmRate, 0.05, 0.5)) +
+    (0.15 * norm(1-interoAcc, 0.2, 1.0));
+  const alarm = clamp(Math.round(alarmRaw*100), 0, 100);
+  ui.alarmScore.textContent=alarm; ui.alarmBar.style.width=`${100-alarm}%`;
+  const cbias = state.curiosityChoices.curious + state.curiosityChoices.threat;
+  const cb = cbias? Math.round(100*state.curiosityChoices.curious/cbias): '—';
+  ui.curiosityBias.textContent = cb;
+  const stab = Math.round(100*stability);
+  ui.stabilityScore.textContent = isNaN(stab)? '—' : stab;
+}
+function norm(v,lo,hi){ return clamp((v-lo)/(hi-lo),0,1); }
+
+/* ========= Toasts ========= */
+let toastT=null;
+function toast(text, kind='info'){
+  if(toastT){ clearTimeout(toastT); }
+  let el=document.querySelector('#toast');
+  if(!el){
+    el=document.createElement('div'); el.id='toast';
+    el.style.position='fixed'; el.style.bottom='18px'; el.style.left='50%'; el.style.transform='translateX(-50%)';
+    el.style.background='#0f172a'; el.style.border='1px solid #263453'; el.style.padding='10px 14px';
+    el.style.borderRadius='10px'; el.style.boxShadow='0 10px 30px rgba(0,0,0,.35)'; el.style.zIndex=9999;
+  document.body.appendChild(el);}
+  el.textContent=text;
+  el.style.color = kind==='success' ? '#9ae6b4' : kind==='warn' ? '#ffd166' : kind==='error' ? '#ff6b6b' : '#e8eef5';
+  el.style.display='block'; toastT=setTimeout(()=>{ el.style.display='none'; }, 1200);
+}
+
+/* ========= Wire up ========= */
+ui.btnStart.onclick=startSession;
+ui.btnReset.onclick=resetSession;
+document.addEventListener('keydown',e=>{
+  // prevent scroll on space/arrows during games
+  if( (state.stage===1 && e.code==='Space') || (state.stage===2 && (e.key==='ArrowLeft'||e.key==='ArrowRight')) ){ e.preventDefault(); }
+});
+resetSession();
+</script>
+</body>
+</html>
